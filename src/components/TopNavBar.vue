@@ -31,6 +31,7 @@ const route = useRoute()
 
 const navItems = [
   { label: '数据导入', path: '/' },
+  { label: '总览', path: '/dashboard' },
   { label: '城市维度', path: '/city-overview' },
   { label: '站点骑手维度', path: '/rider-details' },
 ]

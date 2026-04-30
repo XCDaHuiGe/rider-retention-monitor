@@ -160,8 +160,8 @@ const errors = reactive({
 
 watch(() => store.isCalculated, (val) => {
   if (val) {
-    router.push('/city-overview')
-  }
+      router.push('/dashboard')
+    }
 })
 
 function onDenominatorChange(file: File | File[] | null) {

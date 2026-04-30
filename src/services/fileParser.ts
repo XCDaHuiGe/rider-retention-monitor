@@ -46,6 +46,7 @@ export async function parseActiveRiderFile(file: File): Promise<Set<string>> {
         break
       }
     }
+    console.log(`[parseActiveRiderFile] 检测到骑手列名: "${riderKey}"，总行数: ${rows.length}`)
   }
 
   const riderSet = new Set<string>()

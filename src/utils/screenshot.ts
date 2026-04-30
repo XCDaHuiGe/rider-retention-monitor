@@ -10,37 +10,16 @@ export async function captureElement(
   element: HTMLElement,
   filename: string
 ): Promise<void> {
+  const originalStyles: { el: HTMLElement; prop: string; value: string }[] = []
+
   try {
+    // 遍历元素树，将 oklab 颜色临时替换为 hex
+    walkAndFixOklab(element, originalStyles)
+
     const canvas = await html2canvas(element, {
       scale: 2,
       useCORS: true,
       backgroundColor: '#ffffff',
-      onclone: (clonedDoc) => {
-        // 修复 html2canvas 不支持 oklab 颜色函数的问题
-        // 遍历所有元素，将 oklab 颜色转换为 rgb
-        const allElements = clonedDoc.querySelectorAll('*')
-        allElements.forEach((el) => {
-          const htmlEl = el as HTMLElement
-          const computedStyle = clonedDoc.defaultView?.getComputedStyle(htmlEl)
-          if (computedStyle) {
-            // 处理背景色
-            const bgColor = computedStyle.backgroundColor
-            if (bgColor && bgColor.includes('oklab')) {
-              htmlEl.style.backgroundColor = convertOklabToRgb(bgColor)
-            }
-            // 处理文字颜色
-            const color = computedStyle.color
-            if (color && color.includes('oklab')) {
-              htmlEl.style.color = convertOklabToRgb(color)
-            }
-            // 处理边框颜色
-            const borderColor = computedStyle.borderColor
-            if (borderColor && borderColor.includes('oklab')) {
-              htmlEl.style.borderColor = convertOklabToRgb(borderColor)
-            }
-          }
-        })
-      },
     })
     canvas.toBlob((blob) => {
       if (blob) {
@@ -49,39 +28,45 @@ export async function captureElement(
     })
   } catch (error) {
     console.error('截图失败:', error)
-    // 降级处理：尝试不使用 onclone
-    try {
-      const canvas = await html2canvas(element, {
-        scale: 2,
-        useCORS: true,
-        backgroundColor: '#ffffff',
-      })
-      canvas.toBlob((blob) => {
-        if (blob) {
-          saveAs(blob, `${filename}_${new Date().toISOString().slice(0, 10)}.png`)
-        }
-      })
-    } catch (fallbackError) {
-      console.error('降级截图也失败:', fallbackError)
+  } finally {
+    // 恢复原始样式
+    for (const { el, prop, value } of originalStyles) {
+      if (value === '') {
+        el.style.removeProperty(prop)
+      } else {
+        el.style.setProperty(prop, value)
+      }
     }
   }
 }
 
-/**
- * 将 oklab 颜色转换为 rgb（简单实现）
- * 由于无法精确转换，这里返回一个安全的默认颜色
- */
+function walkAndFixOklab(
+  root: HTMLElement,
+  originalStyles: { el: HTMLElement; prop: string; value: string }[]
+) {
+  const allElements = root.querySelectorAll<HTMLElement>('*')
+  const props = ['backgroundColor', 'color', 'borderColor', 'borderTopColor', 'borderBottomColor', 'borderLeftColor', 'borderRightColor', 'outlineColor']
+
+  for (const el of [root, ...allElements]) {
+    const cs = getComputedStyle(el)
+    for (const prop of props) {
+      const val = (cs as any)[prop]
+      if (val && val.includes('oklab')) {
+        originalStyles.push({ el, prop, value: el.style.getPropertyValue(prop) })
+        el.style.setProperty(prop, convertOklabToRgb(val))
+      }
+    }
+  }
+}
+
 function convertOklabToRgb(oklabColor: string): string {
-  // oklab 颜色格式: oklab(L a b / alpha) 或 oklab(L a b)
-  // 简单处理：返回一个安全的默认颜色
-  // 如果是深色（L < 0.5），返回深灰色；否则返回浅灰色
   const match = oklabColor.match(/oklab\s*\(\s*([\d.]+)/)
   if (match) {
     const l = parseFloat(match[1])
-    if (l < 0.3) return '#1a1a1a' // 深色
-    if (l < 0.5) return '#4a4a4a' // 中深色
-    if (l < 0.7) return '#8a8a8a' // 中浅色
-    return '#f5f5f5' // 浅色
+    if (l < 0.3) return '#1a1a1a'
+    if (l < 0.5) return '#4a4a4a'
+    if (l < 0.7) return '#8a8a8a'
+    return '#f5f5f5'
   }
   return '#ffffff'
 }

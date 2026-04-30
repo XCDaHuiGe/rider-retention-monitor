@@ -10,6 +10,11 @@ const router = createRouter({
       component: DataImport,
     },
     {
+      path: '/dashboard',
+      name: 'Dashboard',
+      component: () => import('../views/Dashboard.vue'),
+    },
+    {
       path: '/city-overview',
       name: 'CityOverview',
       component: () => import('../views/CityOverview.vue'),

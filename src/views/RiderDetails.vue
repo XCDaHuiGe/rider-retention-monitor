@@ -32,7 +32,7 @@
       <div ref="screenshotRef">
         <!-- 筛选器 -->
         <section class="bg-surface-container-lowest border border-outline-variant p-4 shadow-sm rounded-lg mb-4">
-          <div class="grid grid-cols-5 gap-4 items-end">
+          <div class="grid grid-cols-6 gap-4 items-end">
             <div class="space-y-2">
               <label class="font-label text-label text-on-surface-variant">区域</label>
               <a-select v-model:value="filterStore.riderRegion" placeholder="选择区域" class="w-full" allow-clear @change="onRegionChange">
@@ -65,6 +65,13 @@
                 <a-select-option value="否">正常</a-select-option>
               </a-select>
             </div>
+            <div class="space-y-2">
+              <label class="font-label text-label text-on-surface-variant">预计达成</label>
+              <a-select v-model:value="filterStore.isAchieved" placeholder="全部" class="w-full" allow-clear>
+                <a-select-option value="是">达成</a-select-option>
+                <a-select-option value="否">未达成</a-select-option>
+              </a-select>
+            </div>
           </div>
           <div class="mt-4 flex justify-end gap-3">
             <a-button @click="handleReset">重置</a-button>
@@ -93,7 +100,7 @@
                 >{{ record.minFault }}</span>
               </template>
               <template v-else-if="column.key === 'isNumerator'">
-                <StatusTag :type="record.isNumerator ? '达成' : '未达成'" />
+                <StatusTag :type="record.isNumerator ? '达成' : '无法达成'" />
               </template>
               <template v-else-if="column.key === 'riskStatus'">
                 <StatusTag :type="riskStatusDisplay(record.riskStatus)" />
@@ -153,23 +160,30 @@ const filteredDetails = computed(() => {
   if (filterStore.riderStation) data = data.filter(d => d.station === filterStore.riderStation)
   if (filterStore.isActive === '是') data = data.filter(d => d.isActive)
   if (filterStore.isActive === '否') data = data.filter(d => !d.isActive)
-  if (filterStore.isHighRisk === '是') data = data.filter(d => d.riskStatus === 'high' || d.riskStatus === 'super_high')
+  if (filterStore.isHighRisk === '是') {
+    data = data.filter(d => d.riskStatus === 'high' || d.riskStatus === 'super_high')
+    // 高危筛选时按最小容错升序排列（最危险排最前）
+    data = [...data].sort((a, b) => a.minFault - b.minFault)
+  }
   if (filterStore.isHighRisk === '否') data = data.filter(d => d.riskStatus === 'normal')
+  if (filterStore.isAchieved === '是') data = data.filter(d => d.isNumerator)
+  if (filterStore.isAchieved === '否') data = data.filter(d => !d.isNumerator)
   return data
 })
 
 // 筛选变化时重置分页
-watch([() => filterStore.riderRegion, () => filterStore.riderCity, () => filterStore.riderStation, () => filterStore.isActive, () => filterStore.isHighRisk], () => {
+watch([() => filterStore.riderRegion, () => filterStore.riderCity, () => filterStore.riderStation, () => filterStore.isActive, () => filterStore.isHighRisk, () => filterStore.isAchieved], () => {
   currentPage.value = 1
 })
 
 const columns = [
   { title: '骑手ID', dataIndex: 'riderId', key: 'riderId', width: 100, fixed: 'left' },
-  { title: '骑手姓名', dataIndex: 'riderName', key: 'riderName', width: 100 },
-  { title: '归属站点', dataIndex: 'station', key: 'station', width: 150 },
+  { title: '骑手姓名', dataIndex: 'riderName', key: 'riderName', width: 80 },
+  { title: '归属站点', dataIndex: 'station', key: 'station', width: 200 },
   { title: '城市', dataIndex: 'city', key: 'city', width: 80 },
   { title: '区域', dataIndex: 'region', key: 'region', width: 120 },
-  { title: '权重', dataIndex: 'weight', key: 'weight', width: 60, align: 'center' as const },
+  { title: '权重', dataIndex: 'weight', key: 'weight', width: 40, align: 'center' as const },
+  { title: '在职状态', key: 'isActive', width: 80, align: 'center' as const },
   { title: '全月有效天数', dataIndex: 'fullMonthValidDays', key: 'fullMonthValidDays', width: 120, align: 'right' as const },
   { title: '月末有效天数', dataIndex: 'endMonthValidDays', key: 'endMonthValidDays', width: 120, align: 'right' as const },
   { title: '最小容错', key: 'minFault', width: 80, align: 'center' as const },

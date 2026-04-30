@@ -9,6 +9,7 @@ export const useFilterStore = defineStore('filter', {
     riderStation: '',
     isActive: '' as '' | '是' | '否',
     isHighRisk: '是' as '' | '是' | '否',
+    isAchieved: '是' as '' | '是' | '否',
   }),
 
   actions: {
@@ -22,6 +23,7 @@ export const useFilterStore = defineStore('filter', {
       this.riderStation = ''
       this.isActive = ''
       this.isHighRisk = '是'
+      this.isAchieved = '是'
     },
     resetAll() {
       this.resetCityFilter()

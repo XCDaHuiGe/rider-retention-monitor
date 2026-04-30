@@ -96,6 +96,7 @@
             size="small"
             :scroll="{ x: 1400 }"
             row-key="station"
+            :row-class-name="rowClassName"
           >
             <template #bodyCell="{ column, record }">
               <template v-if="column.key === 'station'">
@@ -163,7 +164,7 @@ const retentionRateStr = computed(() => {
 })
 
 const filteredStations = computed(() => {
-  let list = store.stationAggList
+  let list = store.sortedStationAggList
   if (filterStore.cityName) {
     const cityAgg = store.cityAggs.get(filterStore.cityName)
     if (cityAgg) {
@@ -172,6 +173,10 @@ const filteredStations = computed(() => {
   }
   return list
 })
+
+function rowClassName(record: { safetyLevel: string }) {
+  return record.safetyLevel === '进入强排逻辑' ? 'row-crisis' : ''
+}
 
 const columns = [
   { title: '站点名称', dataIndex: 'station', key: 'station', width: 200, fixed: 'left' },
@@ -201,4 +206,7 @@ async function handleScreenshot() {
 
 <style scoped>
 .shadow-card { box-shadow: 0 2px 8px rgba(0,0,0,0.04); }
+:deep(.row-crisis) { background-color: #fff2f0 !important; }
+:deep(.row-crisis:hover) { background-color: #ffd8d2 !important; }
+:deep(.row-crisis td) { background-color: transparent !important; }
 </style>

@@ -15,6 +15,9 @@ npm install
 # 启动开发服务器
 npm run dev
 
+# 运行测试
+npm test
+
 # 构建生产版本
 npm run build
 
@@ -35,9 +38,10 @@ npm run preview
 | UI 组件库 | Ant Design Vue 4.x | 表格、表单、筛选器 |
 | 样式 | Tailwind CSS 4.x + 自定义设计系统 | 原子化样式 |
 | 状态管理 | Pinia | 全局数据与筛选状态 |
-| 路由 | Vue Router 4.x | 3 个页面 Tab 切换 |
+| 路由 | Vue Router 4.x | 4 个页面 Tab 切换 |
 | Excel 解析 | SheetJS (xlsx) | 纯前端读取 xlsx |
 | 截图 | html2canvas + file-saver | 整页截图下载 |
+| 测试 | Vitest | 单元测试（46 个用例） |
 | 图标 | Material Symbols Outlined | UI 图标 |
 | 字体 | Inter + Roboto Mono | UI 文本 + 数字等宽 |
 
@@ -66,13 +70,14 @@ npm run preview
 liucun/
 ├── src/
 │   ├── components/              # 公共组件
-│   │   ├── TopNavBar.vue        # 顶部导航栏（3个Tab切换）
+│   │   ├── TopNavBar.vue        # 顶部导航栏（4个Tab切换）
 │   │   ├── FileUploader.vue     # 文件上传组件（单文件 + 文件夹）
 │   │   ├── FlipperNumber.vue    # 数字翻牌器组件
 │   │   ├── StatusTag.vue        # 状态标签组件（达成/高危/兜底）
 │   │   └── LogTerminal.vue      # 日志终端组件（黑底绿字）
 │   ├── views/                   # 页面
 │   │   ├── DataImport.vue       # 数据导入页
+│   │   ├── Dashboard.vue        # 总览 Dashboard
 │   │   ├── CityOverview.vue     # 城市维度留存风控总览
 │   │   └── RiderDetails.vue     # 站点骑手数据明细
 │   ├── stores/                  # Pinia 状态管理
@@ -90,6 +95,10 @@ liucun/
 │   │   ├── date.ts              # 日期工具（含Excel序列号解析）
 │   │   ├── screenshot.ts        # 截图工具（html2canvas）
 │   │   └── export.ts            # 导出工具（xlsx）
+│   ├── __tests__/               # 单元测试
+│   │   ├── date.test.ts         # 日期工具测试
+│   │   ├── calculator.test.ts   # 计算引擎测试
+│   │   └── aggregator.test.ts   # 聚合服务测试
 │   ├── App.vue
 │   ├── main.ts
 │   └── style.css                # 设计系统 Token
@@ -98,10 +107,7 @@ liucun/
 │   ├── 开发文档.md               # 技术实现指导
 │   └── UI规范.md                # Ant Design 风格规范
 ├── stitch_/                     # UI 原型参考
-│   ├── data_import_page/        # 数据导入页原型
-│   ├── 1920x1080_1/             # 城市维度总览原型
-│   ├── 1920x1080_2/             # 站点骑手明细原型
-│   └── precision_analytics_pro/ # 设计系统规范
+├── .trae/specs/                 # 规格文档
 ├── index.html
 ├── package.json
 ├── vite.config.ts
@@ -123,15 +129,15 @@ liucun/
 ### 2. 计算逻辑（10 个计算环节）
 
 ```
-Step 1: 上传三份数据 → 校验完整性
-Step 2: 以分母表为主表，打标"是否在职"
-Step 3: 读取达成明细 → 按骑手ID聚合全月/月末有效天数
-Step 4: 计算补贴天数、预计达成天数、容错天数、最小容错
-Step 5: 判定分子（是否预估达成）
-Step 6: 判定高危状态（仅在职骑手）
-Step 7: 判定无法达成（仅离职骑手）
-Step 8: 按站点 GROUP BY 聚合
-Step 9: 按城市/区域层级汇总
+Step 1:  上传三份数据 → 校验完整性
+Step 2:  以分母表为主表，打标"是否在职"
+Step 3:  读取达成明细 → 按骑手ID聚合全月/月末有效天数
+Step 4:  计算补贴天数、预计达成天数、容错天数、最小容错
+Step 5:  判定分子（是否预估达成）
+Step 6:  判定高危状态（仅在职骑手）
+Step 7:  判定无法达成（仅离职骑手）
+Step 8:  按站点 GROUP BY 聚合
+Step 9:  按城市/区域层级汇总
 Step 10: 输出到对应页面展示
 ```
 
@@ -157,32 +163,41 @@ Step 10: 输出到对应页面展示
 
 ## 页面说明
 
-### 数据导入页（Page 1）
+### 数据导入页（Page 1）`/`
 
 - 三列并排上传卡片：分母名单 / 昨日骑手 / 薪动力达成明细
-- 计算参数配置区：月末日期、全月要求天数、月末要求天数
+- 计算参数配置区：月末日期、全月要求天数、月末要求天数（DatePicker 自动 YYYYMMDD 转换）
 - 开始计算按钮 + 文件校验（缺失边框变红）
 - 黑底绿字日志终端，自动滚动，格式：`[时间] [状态] 消息`
-- 计算完成后自动跳转到城市维度页
+- **计算完成后自动跳转到 Dashboard 总览页**
 
-### 城市维度留存风控总览（Page 2）
+### 总览 Dashboard（Page 2）`/dashboard`
+
+- 4 个 KPI 翻牌器：总骑手数、总留存率（加权）、高危骑手数、已进入强排站点数
+- **强排预警区**：已进入强排逻辑的站点列表（按留存率升序），显示站点名/城市/分母数/留存率/高危数
+- **临界预警区**：留存率在 95%~97% 之间的站点列表（即将触发强排）
+
+### 城市维度留存风控总览（Page 3）`/city-overview`
 
 - 区域/城市联动筛选器
 - 6 个 KPI 翻牌器：城市名称、分母数、已离职、预计达标分子数、预计有效留存率、高危骑手
-- 站点风控明细表格（8 列）：
+- 站点风控明细表格（8 列，按兜底级别排序：强排→3档→2档→1档）：
   - 高危骑手 > 0 → 标红加粗
   - 2档容错余量 < 0 → 标红 + 向下红色箭头
+  - 已进入强排逻辑的行 → 整行红色底纹高亮
 - 整页网页截图保存按钮（与截图区域隔离）
 
-### 站点骑手数据明细（Page 3）
+### 站点骑手数据明细（Page 4）`/rider-details`
 
-- 5 个筛选器：区域→城市→站点三级联动 + 是否在职 + 是否高危
-- 默认筛选高危骑手（运营优先关注重点人群）
-- 高密度明细表格（12 列，含权重列）：
-  - 最小容错 < 3 → 字体标橙/标红
-  - 预计达成结果 → Tag 标签
-  - 是否高危 → Tag 标签
-- 导出数据按钮（xlsx）
+- **6 个筛选器**：区域→城市→站点三级联动 + 是否在职 + 是否高危 + 预计达成
+- **默认筛选**：高危 + 达成（同时满足两个条件的骑手优先展示）
+- **高危排序**：按最小容错升序排列（最危险排最前）
+- 高密度明细表格（13 列）：
+  - 骑手ID、骑手姓名、归属站点、城市、区域、**权重**、**在职状态**
+  - 全月有效天数、月末有效天数、**最小容错**（<3 标橙/标红）
+  - **预计达成结果**（Tag：绿色达成/灰色无法达成）
+  - **是否高危**（Tag：红色高危/超级高危）、**昨日达成结果**
+- 导出数据按钮（xlsx，含权重大小、在职状态等全字段）
 
 ---
 
@@ -301,6 +316,21 @@ interface CityAgg {
   stations: StationAgg[]
 }
 ```
+
+---
+
+## 测试
+
+```bash
+npm test           # 运行所有测试（46 个用例）
+npm run test:watch # 监听模式
+```
+
+| 测试文件 | 用例数 | 覆盖内容 |
+|---------|--------|---------|
+| date.test.ts | 14 | parseDate 5种格式、formatDate、getTotalDaysInMonth、getYesterday |
+| calculator.test.ts | 20 | 在职标记、有效天数、筛选排除、上限31、补贴、分子判定、高危（3级）、无法达成、昨日结果、城市映射 |
+| aggregator.test.ts | 12 | 站点聚合、兜底4档判定、城市汇总、加权留存率 |
 
 ---
 

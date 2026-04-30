@@ -6,6 +6,14 @@ import type {
   StationAgg, CityAgg, CalcParams
 } from '../types'
 
+/** 兜底级别排序权重（值越小越危险） */
+const SAFETY_ORDER: Record<string, number> = {
+  '进入强排逻辑': 0,
+  '3档兜底': 1,
+  '2档兜底': 2,
+  '1档兜底': 3,
+}
+
 export const useDataStore = defineStore('data', {
   state: () => ({
     denominators: [] as DenominatorRow[],
@@ -56,6 +64,52 @@ export const useDataStore = defineStore('data', {
       return [...state.stationAggs.values()].sort((a, b) =>
         a.station.localeCompare(b.station)
       )
+    },
+
+    /** 按兜底级别排序的站点列表（强排→3档→2档→1档，同级别按留存率升序） */
+    sortedStationAggList(): StationAgg[] {
+      return [...this.stationAggList].sort((a, b) => {
+        const orderA = SAFETY_ORDER[a.safetyLevel] ?? 99
+        const orderB = SAFETY_ORDER[b.safetyLevel] ?? 99
+        if (orderA !== orderB) return orderA - orderB
+        return a.retentionRate - b.retentionRate
+      })
+    },
+
+    /** 已进入强排逻辑的站点 */
+    crisisStations(): StationAgg[] {
+      return this.sortedStationAggList.filter(s => s.safetyLevel === '进入强排逻辑')
+    },
+
+    /** 临界站点：留存率在 95%~97% 之间（即将触发强排） */
+    criticalStations(): StationAgg[] {
+      return this.sortedStationAggList.filter(s =>
+        s.retentionRate >= 0.95 && s.retentionRate < 0.97
+      )
+    },
+
+    /** Dashboard 总骑手数 */
+    totalRiderCount(): number {
+      return this.denominators.length
+    },
+
+    /** Dashboard 总留存率（按加权） */
+    totalRetentionRate(): number {
+      const stationList = this.stationAggList
+      if (stationList.length === 0) return 0
+      const totalDenomWeighted = stationList.reduce((s, st) => s + st.denominatorWeighted, 0)
+      const totalNumerWeighted = stationList.reduce((s, st) => s + st.numeratorWeighted, 0)
+      return totalDenomWeighted > 0 ? totalNumerWeighted / totalDenomWeighted : 0
+    },
+
+    /** Dashboard 高危骑手总数 */
+    totalHighRiskCount(): number {
+      return this.stationAggList.reduce((s, st) => s + st.highRiskCount, 0)
+    },
+
+    /** 已进入强排的站点数 */
+    crisisStationCount(): number {
+      return this.crisisStations.length
     },
   },
 

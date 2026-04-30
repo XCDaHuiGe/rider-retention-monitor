@@ -63,11 +63,8 @@ export function parseDate(date: string | Date | number): Date | null {
  * @param serial Excel 序列号
  */
 function excelSerialToDate(serial: number): Date {
-  // Excel 的日期系统从 1899-12-30 开始（考虑 1900 年闰年 bug）
-  // 使用 UTC 时间避免时区问题
-  const excelEpoch = new Date(Date.UTC(1899, 11, 30))
-  const result = new Date(excelEpoch.getTime() + serial * 24 * 60 * 60 * 1000)
-  return result
+  const excelEpoch = new Date(1899, 11, 30)
+  return new Date(excelEpoch.getTime() + serial * 24 * 60 * 60 * 1000)
 }
 
 /**
