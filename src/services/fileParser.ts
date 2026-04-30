@@ -34,11 +34,16 @@ export async function parseActiveRiderFile(file: File): Promise<Set<string>> {
   const sheet = workbook.Sheets[workbook.SheetNames[0]]
   const rows = XLSX.utils.sheet_to_json<Record<string, string | number>>(sheet)
 
-  // 检测可能的列名
-  const possibleKeys = ['骑手', '骑手ID', '骑手id', '骑手Id', 'ID', 'id', '骑手编号']
-  let riderKey = possibleKeys[0]
-  
-  if (rows.length > 0) {
+  // 检测第一行是否有已知表头名
+  const headerKeys = ['骑手', '骑手ID', '骑手id', '骑手Id', '姓名', '站点', '城市', 'ID', 'id', '骑手编号']
+  const hasHeader = rows.length > 0 && headerKeys.some(k => k in (rows[0] ?? {}))
+
+  const riderSet = new Set<string>()
+
+  if (hasHeader) {
+    // 有表头 → 按列名提取
+    const possibleKeys = ['骑手', '骑手ID', '骑手id', '骑手Id', 'ID', 'id', '骑手编号']
+    let riderKey = possibleKeys[0]
     const firstRow = rows[0]
     for (const key of possibleKeys) {
       if (key in firstRow) {
@@ -46,17 +51,29 @@ export async function parseActiveRiderFile(file: File): Promise<Set<string>> {
         break
       }
     }
-    console.log(`[parseActiveRiderFile] 检测到骑手列名: "${riderKey}"，总行数: ${rows.length}`)
-  }
+    console.log(`[parseActiveRiderFile] 有表头，检测到骑手列名: "${riderKey}"，总行数: ${rows.length}`)
 
-  const riderSet = new Set<string>()
-  for (const row of rows) {
-    const riderId = row[riderKey]
-    if (riderId !== undefined && riderId !== null && riderId !== '') {
-      // 强制转为字符串并去除空白
-      riderSet.add(String(riderId).trim())
+    for (const row of rows) {
+      const riderId = row[riderKey]
+      if (riderId !== undefined && riderId !== null && riderId !== '') {
+        riderSet.add(String(riderId).trim())
+      }
+    }
+  } else {
+    // 无表头 → 用 header:1 重新读取，每行取第一个非空值
+    console.log(`[parseActiveRiderFile] 无表头，使用 header:1 重新读取，总行数: ${rows.length}`)
+    const rawRows = XLSX.utils.sheet_to_json<unknown[]>(sheet, { header: 1 })
+    for (const row of rawRows) {
+      if (!row || row.length === 0) continue
+      const val = String(row[0] ?? '').trim()
+      if (!val) continue
+      // 过滤表头文本行（非数字的行跳过）
+      if (isNaN(Number(val))) continue
+      riderSet.add(val)
     }
   }
+
+  console.log(`[parseActiveRiderFile] 提取到 ${riderSet.size} 个骑手ID`)
   return riderSet
 }
 
