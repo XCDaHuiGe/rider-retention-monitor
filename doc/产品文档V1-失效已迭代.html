@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>有效留存骑手监控系统 - AI Coding 逻辑指令文档</title>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            line-height: 1.6;
+            color: #333;
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 40px 20px;
+            background-color: #f9f9f9;
+        }
+        .paper {
+            background: #fff;
+            padding: 50px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+            border-radius: 4px;
+        }
+        h1 {
+            text-align: center;
+            color: #1a1a1a;
+            border-bottom: 2px solid #0052d9;
+            padding-bottom: 20px;
+            margin-bottom: 40px;
+        }
+        h2 {
+            color: #0052d9;
+            border-left: 5px solid #0052d9;
+            padding-left: 15px;
+            margin-top: 50px;
+        }
+        h3 {
+            color: #333;
+            margin-top: 30px;
+            border-bottom: 1px dashed #ccc;
+            padding-bottom: 5px;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 20px 0;
+            font-size: 14px;
+        }
+        th, td {
+            border: 1px solid #ddd;
+            padding: 12px;
+            text-align: left;
+        }
+        th {
+            background-color: #f5f7fa;
+            font-weight: bold;
+        }
+        pre {
+            background-color: #2b2b2b;
+            color: #a9b7c6;
+            padding: 20px;
+            border-radius: 4px;
+            overflow-x: auto;
+            font-family: 'Fira Code', Consolas, monospace;
+            line-height: 1.5;
+        }
+        .code-keyword { color: #cc7832; }
+        .code-string { color: #6a8759; }
+        .code-comment { color: #808080; font-style: italic; }
+        .warning-box {
+            background-color: #fff4e6;
+            border-left: 4px solid #fa8c16;
+            padding: 15px;
+            margin: 20px 0;
+        }
+        .error-box {
+            background-color: #fff2f0;
+            border-left: 4px solid #ff4d4f;
+            padding: 15px;
+            margin: 20px 0;
+        }
+        .ui-hint {
+            background-color: #e6f7ff;
+            border-left: 4px solid #1890ff;
+            padding: 15px;
+            margin: 20px 0;
+        }
+    </style>
+</head>
+<body>
+
+<div class="paper">
+
+<h1>有效留存骑手监控系统 - AI Coding 逻辑指令文档</h1>
+<div class="ui-hint">
+    <strong>给AI的指令：</strong>本文档为系统唯一逻辑源文件。请严格按照本文档中的【数据结构】、【计算公式】和【状态机】进行编码，不要自行脑补或猜测业务规则。<strong>UI样式请参考后续输入的产品原型图，本文档仅定义页面结构、组件类型和交互行为逻辑。</strong>
+</div>
+
+<h2>一、 全局设定与基础环境</h2>
+<table>
+    <tr><th>设定项</th><th>规则说明</th></tr>
+    <tr><td>计算基准日 (Yesterday)</td><td>代码运行时的 `new Date() - 1天`。所有涉及"截止昨日"的切片以此为准。</td></tr>
+    <tr><td>文件读取范围</td><td>上传薪动力文件夹后，正则匹配文件名包含当月标识（如 `202604`）的 xlsx 文件，忽略其他文件。</td></tr>
+    <tr><td>性能约束</td><td>“昨日在职表”约10MB。前端读取时必须使用 Web Worker 或分片解析，严禁阻塞主线程导致页面假死。</td></tr>
+</table>
+
+<h2>二、 数据源解析规范 (接口层模拟)</h2>
+<p>前端需提供三个上传入口，解析规范如下：</p>
+
+<h3>2.1 分母名单表 (单文件 xlsx)</h3>
+<table>
+    <tr><th>目标字段名</th><th>源表列名</th><th>数据类型</th><th>说明</th></tr>
+    <tr><td>riderId</td><td>骑手</td><td>String</td><td>作为全局主键关联</td></tr>
+    <tr><td>stationGroup</td><td>站点</td><td>String</td><td>分组依据</td></tr>
+    <tr><td>city</td><td>城市</td><td>String</td><td>筛选依据</td></tr>
+    <tr><td>riderName</td><td>姓名</td><td>String</td><td>展示用</td></tr>
+    <tr><td>weight</td><td>权重</td><td>Int</td><td>只能是 1 或 2</td></tr>
+</table>
+
+<h3>2.2 昨日在职表 (单文件 xlsx，大文件)</h3>
+<table>
+    <tr><th>目标字段名</th><th>源表列名</th><th>数据类型</th><th>说明</th></tr>
+    <tr><td>riderId</td><td>骑手</td><td>String</td><td>提取该列去重后形成 Set 集合</td></tr>
+</table>
+
+<h3>2.3 薪动力达成明细 (文件夹含多个 xlsx)</h3>
+<table>
+    <tr><th>目标字段名</th><th>源表列名</th><th>数据类型</th><th>说明</th></tr>
+    <tr><td>date</td><td>时间</td><td>Date</td><td>用于按月/按月末切片</td></tr>
+    <tr><td>riderId</td><td>骑手ID</td><td>String</td><td>关联主键</td></tr>
+    <tr><td>dailyStandard</td><td>骑手当日达成标准</td><td>String</td><td>用于有效性过滤</td></tr>
+</table>
+<div class="error-box">
+    <strong>【关键清洗逻辑】：</strong>在统计有效天数时，必须剔除掉 dailyStandard 为 <code>"服务质量达标等级标准1"</code> 和 <code>"未达有效骑手标准"</code> 的记录。
+</div>
+
+<h2>三、 核心计算逻辑算法 (严禁偏差)</h2>
+
+<h3>3.1 权重计算绝对公式</h3>
+<pre>
+// AI注意：留存率的分子分母计算不是简单的人数Count，必须带入权重！
+站点分母总数 = SUM(该站点下所有分母表骑手的 weight)
+站点分子总数 = SUM(该站点下满足【预估分子达成规则】的骑手的 weight)
+站点留存率 = 站点分子总数 / 站点分母总数
+</pre>
+
+<h3>3.2 时间与天数变量池</h3>
+<pre>
+// 输入参数
+let inputMonthEndDate = "20260416"; // 用户输入的月末开始日期
+let inputFullMonthReq = 22;         // 用户输入的全月要求
+let inputMonthEndReq = 6;           // 用户输入的月末要求
+
+// 系统计算时间变量
+let yesterdayDate = new Date(); yesterdayDate.setDate(yesterdayDate.getDate() - 1);
+let daysPassedMonth = yesterdayDate.getDate(); // 截止昨日的本月天数 (如23号就是23)
+let totalDaysInMonth = new Date(yesterdayDate.getFullYear(), yesterdayDate.getMonth()+1, 0).getDate(); // 当月总天数(如30)
+let daysPassedMonthEnd = daysPassedMonth - parseInt(inputMonthEndDate.slice(-2)) + 1; // 截止昨日的月末天数 (如23-16+1=8)
+let subsidyDays = totalDaysInMonth - daysPassedMonth + 1; // 补贴天数 [昨日, 月末]闭区间天数
+
+// 骑手级天数变量 (通过过滤有效记录后 Group By riderId Count 产出，若找不到记录则默认为0)
+let validDaysFullMonth = 0; // 全月有效天数
+let validDaysMonthEnd = 0;  // 月末有效天数 (条件: date >= inputMonthEndDate)
+</pre>
+
+<h3>3.3 单骑手状态与预计达成计算</h3>
+<pre>
+// 1. 在职状态
+let isActive = 昨日在职表Set.has(当前骑手riderId);
+
+// 2. 预计达成天数
+let expectedFullMonth = isActive ? (validDaysFullMonth + subsidyDays) : validDaysFullMonth;
+let expectedMonthEnd = isActive ? (validDaysMonthEnd + subsidyDays) : validDaysMonthEnd;
+
+// 3. 容错计算
+let toleranceRangeFull = totalDaysInMonth - inputFullMonthReq;
+let unmetDaysFull = daysPassedMonth - validDaysFullMonth;
+let toleranceFullMonth = toleranceRangeFull - unmetDaysFull;
+
+let isMonthEndStarted = daysPassedMonth >= parseInt(inputMonthEndDate.slice(-2));
+let toleranceMonthEnd = 0;
+if (!isMonthEndStarted) {
+    toleranceMonthEnd = totalDaysInMonth - daysPassedMonthEnd; // 未到月末，容错=容错范围
+} else {
+    let toleranceRangeEnd = totalDaysInMonth - daysPassedMonthEnd;
+    toleranceMonthEnd = toleranceRangeEnd - unmetDaysFull;
+}
+
+let minTolerance = isMonthEndStarted ? Math.min(toleranceFullMonth, toleranceMonthEnd) : toleranceFullMonth;
+</pre>
+
+<h3>3.4 高危风险状态机 (必须包含三种情况)</h3>
+<pre>
+let riskStatus = "正常";
+if (isActive) {
+    if (minTolerance < 3 && minTolerance > 0) riskStatus = "高危";
+    if (minTolerance === 0) riskStatus = "超级高危";
+} else {
+    // 离职且不满足全月和月末要求
+    let canAchieveWithoutSubsidy = (validDaysFullMonth >= inputFullMonthReq) && (isMonthEndStarted ? (validDaysMonthEnd >= inputMonthEndReq) : true);
+    if (!canAchieveWithoutSubsidy) riskStatus = "无法达成";
+}
+</pre>
+<div class="warning-box">
+    <strong>【统计指令】：</strong>在Page2和Page3中统计"高危骑手数"时，Count的条件是：<code>riskStatus === "高危" || riskStatus === "超级高危" || riskStatus === "无法达成"</code>。
+</div>
+
+<h3>3.5 预估分子判定规则 (决定留存率分子)</h3>
+<pre>
+let isMolecule = false;
+let condA = expectedFullMonth >= inputFullMonthReq;
+let condB = true;
+if (isMonthEndStarted) {
+    condB = expectedMonthEnd >= inputMonthEndReq;
+}
+// 注意：condB 在未到月末开始日期时，默认为 true (直接跳过月末判定)
+if (condA && condB) {
+    isMolecule = true;
+}
+</pre>
+
+<h3>3.6 站点级兜底与余量计算逻辑</h3>
+<pre>
+// 基于带权重的分子分母计算
+let rate = weightedMoleculeSum / weightedDenominatorSum;
+let diffCount = weightedDenominatorSum - weightedMoleculeSum; // 注意这里也是加权后的差值
+
+let floorScoreText = "";
+if (rate === 1) {
+    floorScoreText = "0.5";
+} else if (rate >= 0.97 || diffCount <= 2) {
+    floorScoreText = "0.375";
+} else if (rate >= 0.95 || diffCount <= 3) {
+    floorScoreText = "0.25";
+} else {
+    floorScoreText = "进入强排逻辑"; // 明确的UI展示文案
+}
+
+// 2档容错余量计算 (必须带入权重)
+let tolerance2ndLevel = weightedMoleculeSum - (weightedDenominatorSum * 0.97);
+</pre>
+
+<h2>四、 区域联动基础字典</h2>
+<p>前端需硬编码以下字典，用于将分母表中的"城市"映射出"区域"字段，并驱动页面的级联筛选。</p>
+<pre>
+const regionMapping = {
+    "加盟川北区域": ["成都"],
+    "加盟川南区域": ["重庆"],
+    "加盟福建区域": ["福州"],
+    "加盟广州区域": ["广州"],
+    "加盟深圳区域": ["深圳"],
+    "加盟河南区域": ["安阳", "开封", "洛阳", "平顶山", "商丘", "许昌", "郑州"],
+    "加盟湖北区域": ["十堰", "武汉", "孝感", "宜昌"],
+    "加盟辽宁区域": ["大连", "盘锦", "沈阳"],
+    "加盟上海区域": ["上海"],
+    "加盟粤西区域": ["茂名", "湛江"],
+    "加盟浙北区域": ["杭州", "嘉兴", "绍兴"],
+    "加盟中西区域": ["宝鸡", "汉中", "西安"]
+};
+// 反向映射函数
+function getRegionByCity(cityName) {
+    for (let region in regionMapping) {
+        if (regionMapping[region].includes(cityName)) return region;
+    }
+    return "未知区域";
+}
+</pre>
+
+<h2>五、 前端页面交互行为规范 (非UI样式)</h2>
+
+<h3>5.1 Page 1: 数据导入页</h3>
+<ul>
+    <li><strong>校验拦截</strong>：点击"开始计算"时，如果3个文件未传，或3个参数为空，立刻阻断，并在对应上传卡片渲染红色边框+红色报错文案。</li>
+    <li><strong>日志输出</strong>：计算过程使用类似后端的 Log 输出，严格按步骤打印，格式如：<code>[15:30:01][成功] 分母表解析完毕，共 1024 行</code>。</li>
+    <li><strong>路由跳转</strong>：Log 打印出 <code>[完成] 计算结束</code> 后，自动调用路由函数跳转至 Page 2。</li>
+</ul>
+
+<h3>5.2 Page 2: 城市维度留存风控总览</h3>
+<ul>
+    <li><strong>DOM隔离</strong>：右上角的"截图按钮"在DOM结构上必须放在内容包裹层之外，保证触发 html2canvas 时截不到该按钮。</li>
+    <li><strong>筛选联动</strong>：区域下拉 onChange 时，清空并重置城市下拉的 options（仅保留归属该区域的城市）。</li>
+    <li><strong>条件渲染KPI</strong>：当城市下拉值为"全部"时，KPI卡片区域渲染 5 个带 "---" 文字的灰色占位块；当选中具体城市时，渲染带数字翻牌器动效的真实数据。</li>
+    <li><strong>表格条件样式</strong>：
+        <ul>
+            <li>"高危骑手"列：值 &gt; 0 时，添加红色加粗 class。</li>
+            <li>"2档容错余量"列：值 &lt; 0 时，字体变红，并在数字前渲染一个向下的小箭头 Icon (如 ▼)。</li>
+        </ul>
+    </li>
+</ul>
+
+<h3>5.3 Page 3: 站点骑手数据明细</h3>
+<ul>
+    <li><strong>三级联动</strong>：区域 -> 城市 -> 站点。数据源为 Page1 解析出的分母表数据结合字典生成，非硬编码。</li>
+    <li><strong>表格冻结列</strong>：由于列数多达11列，前两列（"骑手ID"、"骑手姓名"）必须设置为冻结列（Fixed Left），剩余列支持横向滚动。</li>
+    <li><strong>状态Tag渲染</strong>：
+        <ul>
+            <li>预计达成结果："是"渲染为 Success Tag，"否"渲染为 Default Tag。</li>
+            <li>是否高危："高危/超级高危/无法达成"渲染为 Error/Danger 红色 Tag，"正常"渲染为 Default Tag。</li>
+        </ul>
+    </li>
+    <li><strong>导出逻辑</strong>：点击导出时，获取当前表格的 state（已被筛选器处理过的数据），使用 xlsx 库导出，文件名格式如：`骑手明细_成都_20260423.xlsx`。</li>
+</ul>
+
+</div>
+
+</body>
+</html>

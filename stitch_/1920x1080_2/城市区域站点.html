@@ -1,0 +1,537 @@
+<!DOCTYPE html>
+
+<html lang="zh-CN"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>城市维度留存风控总览 - Rider Retention Monitor</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Roboto+Mono:wght@500;600&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+      tailwind.config = {
+        darkMode: "class",
+        theme: {
+          extend: {
+            "colors": {
+                    "surface-container-low": "#f2f4f7",
+                    "surface-variant": "#e0e3e6",
+                    "surface-bright": "#f7f9fc",
+                    "error-container": "#ffdad6",
+                    "surface-dim": "#d8dadd",
+                    "inverse-primary": "#b7c4ff",
+                    "on-error-container": "#93000a",
+                    "secondary": "#555f71",
+                    "surface-tint": "#4559a9",
+                    "surface-container-highest": "#e0e3e6",
+                    "on-tertiary": "#ffffff",
+                    "tertiary-container": "#2f3a4c",
+                    "inverse-on-surface": "#eff1f4",
+                    "on-surface-variant": "#454651",
+                    "primary": "#001b66",
+                    "secondary-container": "#d6e0f6",
+                    "primary-fixed": "#dde1ff",
+                    "on-primary": "#ffffff",
+                    "on-primary-container": "#8a9ef3",
+                    "on-tertiary-fixed": "#111c2c",
+                    "on-secondary-fixed-variant": "#3d4759",
+                    "inverse-surface": "#2d3133",
+                    "on-error": "#ffffff",
+                    "surface-container-lowest": "#ffffff",
+                    "on-surface": "#191c1e",
+                    "on-primary-fixed": "#001453",
+                    "primary-fixed-dim": "#b7c4ff",
+                    "secondary-fixed": "#d9e3f9",
+                    "on-secondary": "#ffffff",
+                    "on-tertiary-container": "#99a4b9",
+                    "secondary-fixed-dim": "#bdc7dc",
+                    "outline": "#757682",
+                    "outline-variant": "#c5c5d3",
+                    "surface-container-high": "#e6e8eb",
+                    "on-secondary-fixed": "#121c2c",
+                    "primary-container": "#1b3281",
+                    "surface": "#f7f9fc",
+                    "tertiary-fixed": "#d8e3fa",
+                    "on-primary-fixed-variant": "#2b418f",
+                    "on-secondary-container": "#596376",
+                    "background": "#f7f9fc",
+                    "on-tertiary-fixed-variant": "#3c475a",
+                    "error": "#ba1a1a",
+                    "tertiary-fixed-dim": "#bcc7dd",
+                    "surface-container": "#eceef1",
+                    "tertiary": "#192435",
+                    "on-background": "#191c1e"
+            },
+            "borderRadius": {
+                    "DEFAULT": "0.125rem",
+                    "lg": "0.25rem",
+                    "xl": "0.5rem",
+                    "full": "0.75rem"
+            },
+            "spacing": {
+                    "unit": "4px",
+                    "container_max_width": "1800px",
+                    "margin": "24px",
+                    "navbar_height": "56px",
+                    "gutter": "16px"
+            },
+            "fontFamily": {
+                    "label": ["Inter"],
+                    "h1": ["Inter"],
+                    "data-md": ["Roboto Mono"],
+                    "body-md": ["Inter"],
+                    "body-sm": ["Inter"],
+                    "h2": ["Inter"],
+                    "data-lg": ["Roboto Mono"]
+            },
+            "fontSize": {
+                    "label": ["12px", {"lineHeight": "16px", "fontWeight": "500"}],
+                    "h1": ["24px", {"lineHeight": "32px", "fontWeight": "600"}],
+                    "data-md": ["14px", {"lineHeight": "20px", "fontWeight": "500"}],
+                    "body-md": ["14px", {"lineHeight": "22px", "fontWeight": "400"}],
+                    "body-sm": ["12px", {"lineHeight": "20px", "fontWeight": "400"}],
+                    "h2": ["20px", {"lineHeight": "28px", "fontWeight": "600"}],
+                    "data-lg": ["18px", {"lineHeight": "24px", "letterSpacing": "-0.02em", "fontWeight": "600"}]
+            }
+          },
+        },
+      }
+    </script>
+<style>
+        body {
+            background-color: #F5F7FA;
+            color: #191c1e;
+        }
+        .material-symbols-outlined {
+            font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+            vertical-align: middle;
+        }
+        .digit-flipper {
+            font-family: 'Roboto Mono', monospace;
+            letter-spacing: -1px;
+        }
+        .shadow-card {
+            box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+        }
+        .custom-scrollbar::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb {
+            background: #d8dadd;
+            border-radius: 10px;
+        }
+    </style>
+</head>
+<body class="font-body-md text-on-background antialiased min-h-[1080px]">
+<!-- TopNavBar Implementation -->
+<nav class="bg-slate-900 dark:bg-slate-950 h-14 w-full fixed top-0 z-50 border-b border-slate-800 shadow-sm">
+<div class="flex items-center justify-between px-10 w-full max-w-[1800px] mx-auto h-full">
+<div class="flex items-center gap-12 h-full">
+<span class="text-white text-xl font-bold tracking-tight">Rider Retention Monitor</span>
+<div class="flex items-center gap-10 h-full font-sans text-sm tracking-tight font-medium">
+<a class="text-slate-400 hover:text-slate-200 h-full flex items-center transition-all duration-200 cursor-pointer active:scale-95" href="#">Data Import</a>
+<a class="text-white border-b-2 border-blue-500 pb-0 h-full flex items-center transition-all duration-200 cursor-pointer active:scale-95" href="#">City Risk Overview</a>
+<a class="text-slate-400 hover:text-slate-200 h-full flex items-center transition-all duration-200 cursor-pointer active:scale-95" href="#">Station Rider Details</a>
+</div>
+</div>
+<div class="flex items-center gap-6">
+<button class="text-slate-400 hover:bg-slate-800 p-2 rounded transition-all cursor-pointer active:scale-95">
+<span class="material-symbols-outlined" data-icon="screenshot">screenshot</span>
+</button>
+<button class="text-slate-400 hover:bg-slate-800 p-2 rounded transition-all cursor-pointer active:scale-95">
+<span class="material-symbols-outlined" data-icon="download">download</span>
+</button>
+</div>
+</div>
+</nav>
+<main class="pt-[80px] pb-12 px-10 max-w-[1800px] mx-auto">
+<!-- Header & Action Row -->
+<div class="flex justify-between items-center mb-6">
+<h1 class="font-h1 text-h1 text-primary">城市维度留存风控总览</h1>
+<button class="flex items-center gap-2 bg-white border border-outline-variant px-6 py-2.5 rounded text-body-md font-medium text-secondary hover:bg-surface-container-low transition-colors shadow-sm">
+<span class="material-symbols-outlined text-[20px]" data-icon="camera">camera</span>
+                整页网页截图保存
+            </button>
+</div>
+<!-- Section 1: Filters -->
+<section class="bg-white rounded p-6 mb-6 shadow-card border border-[#E8E8E8] flex gap-6">
+<div class="flex flex-col gap-1.5 w-80">
+<label class="font-label text-label text-on-surface-variant px-1">区域维度</label>
+<div class="relative">
+<select class="w-full bg-white border border-[#D9D9D9] rounded h-11 px-4 appearance-none focus:border-primary focus:ring-1 focus:ring-primary outline-none transition-all cursor-pointer text-body-md">
+<option>华东大区</option>
+<option>华南大区</option>
+<option>华北大区</option>
+</select>
+<span class="material-symbols-outlined absolute right-3 top-3 pointer-events-none text-outline">expand_more</span>
+</div>
+</div>
+<div class="flex flex-col gap-1.5 w-80">
+<label class="font-label text-label text-on-surface-variant px-1">城市维度</label>
+<div class="relative">
+<select class="w-full bg-white border border-[#D9D9D9] rounded h-11 px-4 appearance-none focus:border-primary focus:ring-1 focus:ring-primary outline-none transition-all cursor-pointer text-body-md">
+<option>上海市</option>
+<option>杭州市</option>
+<option>南京市</option>
+</select>
+<span class="material-symbols-outlined absolute right-3 top-3 pointer-events-none text-outline">expand_more</span>
+</div>
+</div>
+</section>
+<!-- Section 2: KPI Cards -->
+<section class="grid grid-cols-5 gap-6 mb-8">
+<!-- Card 1 -->
+<div class="bg-white p-6 rounded shadow-card border border-[#E8E8E8]">
+<div class="text-label font-label text-on-secondary-container mb-1">城市名称</div>
+<div class="font-h1 text-primary text-2xl">上海市</div>
+</div>
+<!-- Card 2 -->
+<div class="bg-white p-6 rounded shadow-card border border-[#E8E8E8]">
+<div class="text-label font-label text-on-secondary-container mb-1">分母数</div>
+<div class="font-data-lg text-2xl text-primary digit-flipper">14,208</div>
+</div>
+<!-- Card 3 -->
+<div class="bg-white p-6 rounded shadow-card border border-[#E8E8E8]">
+<div class="text-label font-label text-on-secondary-container mb-1">已离职</div>
+<div class="font-data-lg text-2xl text-secondary digit-flipper">842</div>
+</div>
+<!-- Card 4 -->
+<div class="bg-white p-6 rounded shadow-card border border-[#E8E8E8]">
+<div class="text-label font-label text-on-secondary-container mb-1">预计达标分子数</div>
+<div class="font-data-lg text-2xl text-primary digit-flipper">12,150</div>
+</div>
+<!-- Card 5 -->
+<div class="bg-white p-6 rounded shadow-card border border-[#E8E8E8]">
+<div class="text-label font-label text-on-secondary-container mb-1">预计有效留存率(%)</div>
+<div class="font-data-lg text-2xl text-primary digit-flipper">85.51%</div>
+</div>
+</section>
+<!-- Section 3: Data Table -->
+<section class="bg-white rounded shadow-card border border-[#E8E8E8] overflow-hidden flex flex-col">
+<div class="p-5 border-b border-[#F0F0F0] flex justify-between items-center bg-surface-container-lowest">
+<h2 class="font-h2 text-h2 text-primary flex items-center gap-2">
+<span class="material-symbols-outlined text-primary" data-icon="analytics">analytics</span>
+                    站点风控明细数据
+                </h2>
+<div class="flex items-center gap-4">
+<div class="flex items-center gap-2">
+<span class="w-3 h-3 rounded-full bg-error"></span>
+<span class="text-label text-on-surface-variant">高危预警</span>
+</div>
+<button class="text-secondary hover:text-primary transition-colors">
+<span class="material-symbols-outlined" data-icon="filter_list">filter_list</span>
+</button>
+</div>
+</div>
+<div class="overflow-x-auto custom-scrollbar">
+<table class="w-full text-left border-collapse whitespace-nowrap">
+<thead>
+<tr class="bg-surface-bright border-b border-[#E8E8E8]">
+<th class="px-6 py-4 font-label text-label text-on-surface-variant">站点名称</th>
+<th class="px-6 py-4 font-label text-label text-on-surface-variant text-right">分母数</th>
+<th class="px-6 py-4 font-label text-label text-on-surface-variant text-right">已离职</th>
+<th class="px-6 py-4 font-label text-label text-on-surface-variant text-right">预计达标分子数</th>
+<th class="px-6 py-4 font-label text-label text-on-surface-variant text-right">预计有效留存率(%)</th>
+<th class="px-6 py-4 font-label text-label text-on-surface-variant text-center">兜底级别</th>
+<th class="px-6 py-4 font-label text-label text-on-surface-variant text-right">高危骑手</th>
+<th class="px-6 py-4 font-label text-label text-on-surface-variant text-right">2档容错余量</th>
+<th class="px-6 py-4 font-label text-label text-on-surface-variant text-right">去年同期留存</th>
+<th class="px-6 py-4 font-label text-label text-on-surface-variant text-right">环比变动</th>
+</tr>
+</thead>
+<tbody class="divide-y divide-[#F0F0F0]">
+<!-- Row 1 -->
+<tr class="hover:bg-surface-container-low transition-colors group">
+<td class="px-6 py-4 text-body-md font-medium">徐家汇配送站</td>
+<td class="px-6 py-4 font-data-md text-data-md text-right text-on-secondary-container">156</td>
+<td class="px-6 py-4 font-data-md text-data-md text-right text-on-secondary-container">12</td>
+<td class="px-6 py-4 font-data-md text-data-md text-right text-on-secondary-container">132</td>
+<td class="px-6 py-4 font-data-md text-data-md text-right text-primary font-bold">84.62%</td>
+<td class="px-6 py-4 text-center">
+<span class="bg-secondary-container text-on-secondary-container text-label px-3 py-1 rounded">L2</span>
+</td>
+<td class="px-6 py-4 font-data-md text-data-md text-right text-error font-bold">4</td>
+<td class="px-6 py-4 font-data-md text-data-md text-right text-error bg-error-container/20">
+<div class="flex items-center justify-end gap-1">
+<span class="material-symbols-outlined text-[16px]" data-icon="arrow_downward">arrow_downward</span> -5
+                                </div>
+</td>
+<td class="px-6 py-4 font-data-md text-data-md text-right text-on-secondary-container">82.10%</td>
+<td class="px-6 py-4 font-data-md text-data-md text-right text-primary">+2.52%</td>
+</tr>
+<!-- Row 2 -->
+<tr class="bg-surface-container-lowest hover:bg-surface-container-low transition-colors group">
+<td class="px-6 py-4 text-body-md font-medium">静安寺分拨中心</td>
+<td class="px-6 py-4 font-data-md text-data-md text-right text-on-secondary-container">210</td>
+<td class="px-6 py-4 font-data-md text-data-md text-right text-on-secondary-container">8</td>
+<td class="px-6 py-4 font-data-md text-data-md text-right text-on-secondary-container">194</td>
+<td class="px-6 py-4 font-data-md text-data-md text-right text-primary font-bold">92.38%</td>
+<td class="px-6 py-4 text-center">
+<span class="bg-surface-variant text-on-surface-variant text-label px-3 py-1 rounded">L1</span>
+</td>
+<td class="px-6 py-4 font-data-md text-data-md text-right text-on-secondary-container">0</td>
+<td class="px-6 py-4 font-data-md text-data-md text-right text-on-secondary-container">12</td>
+<td class="px-6 py-4 font-data-md text-data-md text-right text-on-secondary-container">90.00%</td>
+<td class="px-6 py-4 font-data-md text-data-md text-right text-primary">+2.38%</td>
+</tr>
+<!-- Row 3 -->
+<tr class="hover:bg-surface-container-low transition-colors group">
+<td class="px-6 py-4 text-body-md font-medium">陆家嘴核心站</td>
+<td class="px-6 py-4 font-data-md text-data-md text-right text-on-secondary-container">342</td>
+<td class="px-6 py-4 font-data-md text-data-md text-right text-on-secondary-container">45</td>
+<td class="px-6 py-4 font-data-md text-data-md text-right text-on-secondary-container">280</td>
+<td class="px-6 py-4 font-data-md text-data-md text-right text-primary font-bold">81.87%</td>
+<td class="px-6 py-4 text-center">
+<span class="bg-tertiary-container text-on-tertiary-container text-label px-3 py-1 rounded">L3</span>
+</td>
+<td class="px-6 py-4 font-data-md text-data-md text-right text-error font-bold">12</td>
+<td class="px-6 py-4 font-data-md text-data-md text-right text-error bg-error-container/20">
+<div class="flex items-center justify-end gap-1">
+<span class="material-symbols-outlined text-[16px]" data-icon="arrow_downward">arrow_downward</span> -18
+                                </div>
+</td>
+<td class="px-6 py-4 font-data-md text-data-md text-right text-on-secondary-container">85.40%</td>
+<td class="px-6 py-4 font-data-md text-data-md text-right text-error">-3.53%</td>
+</tr>
+<!-- Repeating Rows to show more data -->
+<tr class="bg-surface-container-lowest hover:bg-surface-container-low transition-colors group">
+<td class="px-6 py-4 text-body-md font-medium">五角场配送部</td>
+<td class="px-6 py-4 font-data-md text-data-md text-right text-on-secondary-container">188</td>
+<td class="px-6 py-4 font-data-md text-data-md text-right text-on-secondary-container">14</td>
+<td class="px-6 py-4 font-data-md text-data-md text-right text-on-secondary-container">170</td>
+<td class="px-6 py-4 font-data-md text-data-md text-right text-primary font-bold">90.43%</td>
+<td class="px-6 py-4 text-center">
+<span class="bg-secondary-container text-on-secondary-container text-label px-3 py-1 rounded">L2</span>
+</td>
+<td class="px-6 py-4 font-data-md text-data-md text-right text-on-secondary-container">0</td>
+<td class="px-6 py-4 font-data-md text-data-md text-right text-on-secondary-container">3</td>
+<td class="px-6 py-4 font-data-md text-data-md text-right text-on-secondary-container">88.20%</td>
+<td class="px-6 py-4 font-data-md text-data-md text-right text-primary">+2.23%</td>
+</tr>
+<tr class="hover:bg-surface-container-low transition-colors group">
+<td class="px-6 py-4 text-body-md font-medium">普陀长寿路站</td>
+<td class="px-6 py-4 font-data-md text-data-md text-right text-on-secondary-container">124</td>
+<td class="px-6 py-4 font-data-md text-data-md text-right text-on-secondary-container">5</td>
+<td class="px-6 py-4 font-data-md text-data-md text-right text-on-secondary-container">118</td>
+<td class="px-6 py-4 font-data-md text-data-md text-right text-primary font-bold">95.16%</td>
+<td class="px-6 py-4 text-center">
+<span class="bg-surface-variant text-on-surface-variant text-label px-3 py-1 rounded">L1</span>
+</td>
+<td class="px-6 py-4 font-data-md text-data-md text-right text-on-secondary-container">0</td>
+<td class="px-6 py-4 font-data-md text-data-md text-right text-on-secondary-container">22</td>
+<td class="px-6 py-4 font-data-md text-data-md text-right text-on-secondary-container">94.10%</td>
+<td class="px-6 py-4 font-data-md text-data-md text-right text-primary">+1.06%</td>
+</tr>
+<tr class="bg-surface-container-lowest hover:bg-surface-container-low transition-colors group">
+<td class="px-6 py-4 text-body-md font-medium">虹口足球场站</td>
+<td class="px-6 py-4 font-data-md text-data-md text-right text-on-secondary-container">165</td>
+<td class="px-6 py-4 font-data-md text-data-md text-right text-on-secondary-container">22</td>
+<td class="px-6 py-4 font-data-md text-data-md text-right text-on-secondary-container">138</td>
+<td class="px-6 py-4 font-data-md text-data-md text-right text-primary font-bold">83.64%</td>
+<td class="px-6 py-4 text-center">
+<span class="bg-tertiary-container text-on-tertiary-container text-label px-3 py-1 rounded">L3</span>
+</td>
+<td class="px-6 py-4 font-data-md text-data-md text-right text-error font-bold">2</td>
+<td class="px-6 py-4 font-data-md text-data-md text-right text-error bg-error-container/20">
+<div class="flex items-center justify-end gap-1">
+<span class="material-symbols-outlined text-[16px]" data-icon="arrow_downward">arrow_downward</span> -2
+                                </div>
+</td>
+<td class="px-6 py-4 font-data-md text-data-md text-right text-on-secondary-container">80.50%</td>
+<td class="px-6 py-4 font-data-md text-data-md text-right text-primary">+3.14%</td>
+</tr>
+<!-- Mocking more rows to fill height -->
+<tr class="hover:bg-surface-container-low transition-colors group">
+<td class="px-6 py-4 text-body-md font-medium">南京西路配送站</td>
+<td class="px-6 py-4 font-data-md text-data-md text-right text-on-secondary-container">190</td>
+<td class="px-6 py-4 font-data-md text-data-md text-right text-on-secondary-container">10</td>
+<td class="px-6 py-4 font-data-md text-data-md text-right text-on-secondary-container">175</td>
+<td class="px-6 py-4 font-data-md text-data-md text-right text-primary font-bold">92.11%</td>
+<td class="px-6 py-4 text-center"><span class="bg-surface-variant text-on-surface-variant text-label px-3 py-1 rounded">L1</span></td>
+<td class="px-6 py-4 font-data-md text-data-md text-right text-on-secondary-container">1</td>
+<td class="px-6 py-4 font-data-md text-data-md text-right text-on-secondary-container">8</td>
+<td class="px-6 py-4 font-data-md text-data-md text-right text-on-secondary-container">89.00%</td>
+<td class="px-6 py-4 font-data-md text-data-md text-right text-primary">+3.11%</td>
+</tr>
+<tr class="bg-surface-container-lowest hover:bg-surface-container-low transition-colors group">
+<td class="px-6 py-4 text-body-md font-medium">新天地物流点</td>
+<td class="px-6 py-4 font-data-md text-data-md text-right text-on-secondary-container">145</td>
+<td class="px-6 py-4 font-data-md text-data-md text-right text-on-secondary-container">15</td>
+<td class="px-6 py-4 font-data-md text-data-md text-right text-on-secondary-container">120</td>
+<td class="px-6 py-4 font-data-md text-data-md text-right text-primary font-bold">82.76%</td>
+<td class="px-6 py-4 text-center"><span class="bg-secondary-container text-on-secondary-container text-label px-3 py-1 rounded">L2</span></td>
+<td class="px-6 py-4 font-data-md text-data-md text-right text-error font-bold">5</td>
+<td class="px-6 py-4 font-data-md text-data-md text-right text-error bg-error-container/20"><div class="flex items-center justify-end gap-1"><span class="material-symbols-outlined text-[16px]" data-icon="arrow_downward">arrow_downward</span> -4</div></td>
+<td class="px-6 py-4 font-data-md text-data-md text-right text-on-secondary-container">84.00%</td>
+<td class="px-6 py-4 font-data-md text-data-md text-right text-error">-1.24%</td>
+</tr>
+<tr class="hover:bg-surface-container-low transition-colors group">
+<td class="px-6 py-4 text-body-md font-medium">中山公园分站</td>
+<td class="px-6 py-4 font-data-md text-data-md text-right text-on-secondary-container">230</td>
+<td class="px-6 py-4 font-data-md text-data-md text-right text-on-secondary-container">20</td>
+<td class="px-6 py-4 font-data-md text-data-md text-right text-on-secondary-container">205</td>
+<td class="px-6 py-4 font-data-md text-data-md text-right text-primary font-bold">89.13%</td>
+<td class="px-6 py-4 text-center"><span class="bg-secondary-container text-on-secondary-container text-label px-3 py-1 rounded">L2</span></td>
+<td class="px-6 py-4 font-data-md text-data-md text-right text-on-secondary-container">2</td>
+<td class="px-6 py-4 font-data-md text-data-md text-right text-on-secondary-container">5</td>
+<td class="px-6 py-4 font-data-md text-data-md text-right text-on-secondary-container">87.50%</td>
+<td class="px-6 py-4 font-data-md text-data-md text-right text-primary">+1.63%</td>
+</tr>
+<tr class="bg-surface-container-lowest hover:bg-surface-container-low transition-colors group">
+<td class="px-6 py-4 text-body-md font-medium">打浦桥配送部</td>
+<td class="px-6 py-4 font-data-md text-data-md text-right text-on-secondary-container">112</td>
+<td class="px-6 py-4 font-data-md text-data-md text-right text-on-secondary-container">4</td>
+<td class="px-6 py-4 font-data-md text-data-md text-right text-on-secondary-container">105</td>
+<td class="px-6 py-4 font-data-md text-data-md text-right text-primary font-bold">93.75%</td>
+<td class="px-6 py-4 text-center"><span class="bg-surface-variant text-on-surface-variant text-label px-3 py-1 rounded">L1</span></td>
+<td class="px-6 py-4 font-data-md text-data-md text-right text-on-secondary-container">0</td>
+<td class="px-6 py-4 font-data-md text-data-md text-right text-on-secondary-container">15</td>
+<td class="px-6 py-4 font-data-md text-data-md text-right text-on-secondary-container">92.00%</td>
+<td class="px-6 py-4 font-data-md text-data-md text-right text-primary">+1.75%</td>
+</tr>
+<tr class="hover:bg-surface-container-low transition-colors group">
+<td class="px-6 py-4 text-body-md font-medium">长宁路综合站</td>
+<td class="px-6 py-4 font-data-md text-data-md text-right text-on-secondary-container">178</td>
+<td class="px-6 py-4 font-data-md text-data-md text-right text-on-secondary-container">18</td>
+<td class="px-6 py-4 font-data-md text-data-md text-right text-on-secondary-container">155</td>
+<td class="px-6 py-4 font-data-md text-data-md text-right text-primary font-bold">87.08%</td>
+<td class="px-6 py-4 text-center"><span class="bg-secondary-container text-on-secondary-container text-label px-3 py-1 rounded">L2</span></td>
+<td class="px-6 py-4 font-data-md text-data-md text-right text-on-secondary-container">3</td>
+<td class="px-6 py-4 font-data-md text-data-md text-right text-on-secondary-container">2</td>
+<td class="px-6 py-4 font-data-md text-data-md text-right text-on-secondary-container">86.00%</td>
+<td class="px-6 py-4 font-data-md text-data-md text-right text-primary">+1.08%</td>
+</tr>
+<tr class="bg-surface-container-lowest hover:bg-surface-container-low transition-colors group">
+<td class="px-6 py-4 text-body-md font-medium">豫园商圈配送站</td>
+<td class="px-6 py-4 font-data-md text-data-md text-right text-on-secondary-container">95</td>
+<td class="px-6 py-4 font-data-md text-data-md text-right text-on-secondary-container">12</td>
+<td class="px-6 py-4 font-data-md text-data-md text-right text-on-secondary-container">78</td>
+<td class="px-6 py-4 font-data-md text-data-md text-right text-primary font-bold">82.11%</td>
+<td class="px-6 py-4 text-center"><span class="bg-tertiary-container text-on-tertiary-container text-label px-3 py-1 rounded">L3</span></td>
+<td class="px-6 py-4 font-data-md text-data-md text-right text-error font-bold">6</td>
+<td class="px-6 py-4 font-data-md text-data-md text-right text-error bg-error-container/20"><div class="flex items-center justify-end gap-1"><span class="material-symbols-outlined text-[16px]" data-icon="arrow_downward">arrow_downward</span> -8</div></td>
+<td class="px-6 py-4 font-data-md text-data-md text-right text-on-secondary-container">85.00%</td>
+<td class="px-6 py-4 font-data-md text-data-md text-right text-error">-2.89%</td>
+</tr>
+<tr class="hover:bg-surface-container-low transition-colors group">
+<td class="px-6 py-4 text-body-md font-medium">曹家渡服务点</td>
+<td class="px-6 py-4 font-data-md text-data-md text-right text-on-secondary-container">150</td>
+<td class="px-6 py-4 font-data-md text-data-md text-right text-on-secondary-container">7</td>
+<td class="px-6 py-4 font-data-md text-data-md text-right text-on-secondary-container">140</td>
+<td class="px-6 py-4 font-data-md text-data-md text-right text-primary font-bold">93.33%</td>
+<td class="px-6 py-4 text-center"><span class="bg-surface-variant text-on-surface-variant text-label px-3 py-1 rounded">L1</span></td>
+<td class="px-6 py-4 font-data-md text-data-md text-right text-on-secondary-container">0</td>
+<td class="px-6 py-4 font-data-md text-data-md text-right text-on-secondary-container">18</td>
+<td class="px-6 py-4 font-data-md text-data-md text-right text-on-secondary-container">91.50%</td>
+<td class="px-6 py-4 font-data-md text-data-md text-right text-primary">+1.83%</td>
+</tr>
+<tr class="bg-surface-container-lowest hover:bg-surface-container-low transition-colors group">
+<td class="px-6 py-4 text-body-md font-medium">真如西村配送站</td>
+<td class="px-6 py-4 font-data-md text-data-md text-right text-on-secondary-container">215</td>
+<td class="px-6 py-4 font-data-md text-data-md text-right text-on-secondary-container">25</td>
+<td class="px-6 py-4 font-data-md text-data-md text-right text-on-secondary-container">185</td>
+<td class="px-6 py-4 font-data-md text-data-md text-right text-primary font-bold">86.05%</td>
+<td class="px-6 py-4 text-center"><span class="bg-secondary-container text-on-secondary-container text-label px-3 py-1 rounded">L2</span></td>
+<td class="px-6 py-4 font-data-md text-data-md text-right text-on-secondary-container">4</td>
+<td class="px-6 py-4 font-data-md text-data-md text-right text-on-secondary-container">1</td>
+<td class="px-6 py-4 font-data-md text-data-md text-right text-on-secondary-container">88.00%</td>
+<td class="px-6 py-4 font-data-md text-data-md text-right text-error">-1.95%</td>
+</tr>
+<tr class="hover:bg-surface-container-low transition-colors group">
+<td class="px-6 py-4 text-body-md font-medium">大宁音乐广场站</td>
+<td class="px-6 py-4 font-data-md text-data-md text-right text-on-secondary-container">162</td>
+<td class="px-6 py-4 font-data-md text-data-md text-right text-on-secondary-container">9</td>
+<td class="px-6 py-4 font-data-md text-data-md text-right text-on-secondary-container">150</td>
+<td class="px-6 py-4 font-data-md text-data-md text-right text-primary font-bold">92.59%</td>
+<td class="px-6 py-4 text-center"><span class="bg-surface-variant text-on-surface-variant text-label px-3 py-1 rounded">L1</span></td>
+<td class="px-6 py-4 font-data-md text-data-md text-right text-on-secondary-container">1</td>
+<td class="px-6 py-4 font-data-md text-data-md text-right text-on-secondary-container">10</td>
+<td class="px-6 py-4 font-data-md text-data-md text-right text-on-secondary-container">90.20%</td>
+<td class="px-6 py-4 font-data-md text-data-md text-right text-primary">+2.39%</td>
+</tr>
+<tr class="bg-surface-container-lowest hover:bg-surface-container-low transition-colors group">
+<td class="px-6 py-4 text-body-md font-medium">北新泾配送中心</td>
+<td class="px-6 py-4 font-data-md text-data-md text-right text-on-secondary-container">205</td>
+<td class="px-6 py-4 font-data-md text-data-md text-right text-on-secondary-container">30</td>
+<td class="px-6 py-4 font-data-md text-data-md text-right text-on-secondary-container">160</td>
+<td class="px-6 py-4 font-data-md text-data-md text-right text-primary font-bold">78.05%</td>
+<td class="px-6 py-4 text-center"><span class="bg-tertiary-container text-on-tertiary-container text-label px-3 py-1 rounded">L3</span></td>
+<td class="px-6 py-4 font-data-md text-data-md text-right text-error font-bold">15</td>
+<td class="px-6 py-4 font-data-md text-data-md text-right text-error bg-error-container/20"><div class="flex items-center justify-end gap-1"><span class="material-symbols-outlined text-[16px]" data-icon="arrow_downward">arrow_downward</span> -25</div></td>
+<td class="px-6 py-4 font-data-md text-data-md text-right text-on-secondary-container">82.00%</td>
+<td class="px-6 py-4 font-data-md text-data-md text-right text-error">-3.95%</td>
+</tr>
+<tr class="hover:bg-surface-container-low transition-colors group">
+<td class="px-6 py-4 text-body-md font-medium">长寿公园服务站</td>
+<td class="px-6 py-4 font-data-md text-data-md text-right text-on-secondary-container">118</td>
+<td class="px-6 py-4 font-data-md text-data-md text-right text-on-secondary-container">6</td>
+<td class="px-6 py-4 font-data-md text-data-md text-right text-on-secondary-container">110</td>
+<td class="px-6 py-4 font-data-md text-data-md text-right text-primary font-bold">93.22%</td>
+<td class="px-6 py-4 text-center"><span class="bg-surface-variant text-on-surface-variant text-label px-3 py-1 rounded">L1</span></td>
+<td class="px-6 py-4 font-data-md text-data-md text-right text-on-secondary-container">0</td>
+<td class="px-6 py-4 font-data-md text-data-md text-right text-on-secondary-container">14</td>
+<td class="px-6 py-4 font-data-md text-data-md text-right text-on-secondary-container">91.00%</td>
+<td class="px-6 py-4 font-data-md text-data-md text-right text-primary">+2.22%</td>
+</tr>
+<tr class="bg-surface-container-lowest hover:bg-surface-container-low transition-colors group">
+<td class="px-6 py-4 text-body-md font-medium">天山路配送站</td>
+<td class="px-6 py-4 font-data-md text-data-md text-right text-on-secondary-container">142</td>
+<td class="px-6 py-4 font-data-md text-data-md text-right text-on-secondary-container">12</td>
+<td class="px-6 py-4 font-data-md text-data-md text-right text-on-secondary-container">125</td>
+<td class="px-6 py-4 font-data-md text-data-md text-right text-primary font-bold">88.03%</td>
+<td class="px-6 py-4 text-center"><span class="bg-secondary-container text-on-secondary-container text-label px-3 py-1 rounded">L2</span></td>
+<td class="px-6 py-4 font-data-md text-data-md text-right text-on-secondary-container">2</td>
+<td class="px-6 py-4 font-data-md text-data-md text-right text-on-secondary-container">6</td>
+<td class="px-6 py-4 font-data-md text-data-md text-right text-on-secondary-container">86.50%</td>
+<td class="px-6 py-4 font-data-md text-data-md text-right text-primary">+1.53%</td>
+</tr>
+<tr class="hover:bg-surface-container-low transition-colors group">
+<td class="px-6 py-4 text-body-md font-medium">长征配送部</td>
+<td class="px-6 py-4 font-data-md text-data-md text-right text-on-secondary-container">185</td>
+<td class="px-6 py-4 font-data-md text-data-md text-right text-on-secondary-container">15</td>
+<td class="px-6 py-4 font-data-md text-data-md text-right text-on-secondary-container">165</td>
+<td class="px-6 py-4 font-data-md text-data-md text-right text-primary font-bold">89.19%</td>
+<td class="px-6 py-4 text-center"><span class="bg-secondary-container text-on-secondary-container text-label px-3 py-1 rounded">L2</span></td>
+<td class="px-6 py-4 font-data-md text-data-md text-right text-on-secondary-container">3</td>
+<td class="px-6 py-4 font-data-md text-data-md text-right text-on-secondary-container">4</td>
+<td class="px-6 py-4 font-data-md text-data-md text-right text-on-secondary-container">88.00%</td>
+<td class="px-6 py-4 font-data-md text-data-md text-right text-primary">+1.19%</td>
+</tr>
+<tr class="bg-surface-container-lowest hover:bg-surface-container-low transition-colors group">
+<td class="px-6 py-4 text-body-md font-medium">仙霞路服务站</td>
+<td class="px-6 py-4 font-data-md text-data-md text-right text-on-secondary-container">126</td>
+<td class="px-6 py-4 font-data-md text-data-md text-right text-on-secondary-container">8</td>
+<td class="px-6 py-4 font-data-md text-data-md text-right text-on-secondary-container">115</td>
+<td class="px-6 py-4 font-data-md text-data-md text-right text-primary font-bold">91.27%</td>
+<td class="px-6 py-4 text-center"><span class="bg-surface-variant text-on-surface-variant text-label px-3 py-1 rounded">L1</span></td>
+<td class="px-6 py-4 font-data-md text-data-md text-right text-on-secondary-container">1</td>
+<td class="px-6 py-4 font-data-md text-data-md text-right text-on-secondary-container">9</td>
+<td class="px-6 py-4 font-data-md text-data-md text-right text-on-secondary-container">90.00%</td>
+<td class="px-6 py-4 font-data-md text-data-md text-right text-primary">+1.27%</td>
+</tr>
+</tbody>
+</table>
+</div>
+<div class="px-6 py-4 bg-surface-bright border-t border-[#F0F0F0] flex justify-between items-center text-label text-on-surface-variant">
+<div class="flex items-center gap-4">
+<span>共 42 个站点数据</span>
+<div class="flex items-center gap-2 border-l border-[#D9D9D9] pl-4">
+<span class="text-on-surface-variant">显示行数:</span>
+<select class="bg-transparent border-none focus:ring-0 cursor-pointer text-body-sm font-medium">
+<option>20 行/页</option>
+<option>50 行/页</option>
+<option>100 行/页</option>
+</select>
+</div>
+</div>
+<div class="flex gap-2">
+<button class="p-1.5 hover:bg-surface-container-high rounded transition-colors"><span class="material-symbols-outlined text-[20px]" data-icon="chevron_left">chevron_left</span></button>
+<span class="w-8 h-8 flex items-center justify-center bg-primary text-white rounded text-body-sm font-bold">1</span>
+<button class="w-8 h-8 flex items-center justify-center hover:bg-surface-container-high rounded transition-colors text-on-surface text-body-sm">2</button>
+<button class="w-8 h-8 flex items-center justify-center hover:bg-surface-container-high rounded transition-colors text-on-surface text-body-sm">3</button>
+<button class="p-1.5 hover:bg-surface-container-high rounded transition-colors"><span class="material-symbols-outlined text-[20px]" data-icon="chevron_right">chevron_right</span></button>
+</div>
+</div>
+</section>
+</main>
+</body></html>
